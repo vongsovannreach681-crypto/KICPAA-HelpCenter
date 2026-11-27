@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa6";
 import botAvatar from "../../assets/images/bot.png";
 import { useLanguage } from "../../context/LanguageContext";
+import { isGeminiConfigured, askGemini } from "../../services/geminiService";
 
 // Comprehensive Bilingual Knowledge Base for KICPAA ATQ Program
 const faqKnowledgeBase = [
@@ -1084,7 +1085,6 @@ function findBestAnswer(rawQuery, lang = "en") {
   const confident = best && best.score >= 15 && (!second || best.score - second.score >= 4 || best.score >= 35);
   if (confident) return reply(isKm ? best.item.answerKm : best.item.answerEn, best.item.id);
 
-  const contact = faqKnowledgeBase.find((item) => item.id === "contact-support");
   return {
     text: isKm
       ? `សូមអភ័យទោស ខ្ញុំមិនអាចកំណត់ចម្លើយដែលត្រឹមត្រូវពីសំណួរនេះបានទេ។ សូមសាកល្បងសួរដោយប្រើពាក្យផ្សេង ឬជ្រើសរើសប្រធានបទខាងក្រោម។ ប្រសិនបើត្រូវការជំនួយផ្ទាល់ សូមទាក់ទង ${"Education@kicpaa.org"} ឬ +855 17 493 140 (Telegram)។`
@@ -1097,7 +1097,7 @@ const AIBeta = ({
   isOpen: controlledIsOpen,
   setIsOpen: controlledSetIsOpen,
 }) => {
-  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const [internalIsOpen, setInternalIsOpen] = useState(true);
   const isOpen =
     controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
   const setIsOpen = controlledSetIsOpen || setInternalIsOpen;
@@ -1215,9 +1215,9 @@ const AIBeta = ({
     }, 400);
   };
 
-  // Handle sending a message
+  // Handle sending a message (Google Gemini API with instant local FAQ fallback)
   const handleSendMessage = useCallback(
-    (textToSend) => {
+    async (textToSend) => {
       const query = (textToSend || inputVal).trim();
       if (!query) return;
 
@@ -1231,34 +1231,68 @@ const AIBeta = ({
         }),
       };
 
-      setMessages((prev) => [...prev, userMessage]);
+      const updatedHistory = [...messages, userMessage];
+      setMessages(updatedHistory);
       setInputVal("");
       setIsTyping(true);
 
-      setTimeout(() => {
-        const containsKhmer = /[\u1780-\u17FF]/.test(query);
-        const activeLang =
-          language === "km" || (language === "bilingual" && containsKhmer)
-            ? "km"
-            : "en";
-        const response = findBestAnswer(query, activeLang);
+      const containsKhmer = /[\u1780-\u17FF]/.test(query);
+      const activeLang =
+        language === "km" || (language === "bilingual" && containsKhmer)
+          ? "km"
+          : "en";
 
-        const botMessage = {
-          id: `bot-${Date.now()}`,
-          sender: "bot",
-          text: response.text,
-          suggestions: response.suggestions,
-          time: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        };
+      let botText = "";
+      let botSuggestions = [];
+      let isGemini = false;
 
-        setMessages((prev) => [...prev, botMessage]);
-        setIsTyping(false);
-      }, 450);
+      // 1. Try Google Gemini API (v1beta) if configured
+      if (isGeminiConfigured()) {
+        try {
+          const geminiResult = await askGemini({
+            userQuery: query,
+            conversationHistory: updatedHistory,
+            language: activeLang,
+          });
+
+          if (geminiResult?.success && geminiResult?.text) {
+            botText = geminiResult.text;
+            botSuggestions =
+              geminiResult.suggestions ||
+              getRandomSuggestions(null, activeLang, 3);
+            isGemini = true;
+          }
+        } catch (err) {
+          console.warn(
+            "[AIBeta] Gemini API error, falling back to local FAQ:",
+            err,
+          );
+        }
+      }
+
+      // 2. Fallback to built-in local FAQ knowledge base if Gemini returned no answer
+      if (!botText) {
+        const localResponse = findBestAnswer(query, activeLang);
+        botText = localResponse.text;
+        botSuggestions = localResponse.suggestions;
+      }
+
+      const botMessage = {
+        id: `bot-${Date.now()}`,
+        sender: "bot",
+        text: botText,
+        suggestions: botSuggestions,
+        isGemini,
+        time: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+
+      setMessages((prev) => [...prev, botMessage]);
+      setIsTyping(false);
     },
-    [inputVal, language],
+    [inputVal, language, messages],
   );
 
   // Reset chat
@@ -1331,12 +1365,20 @@ const AIBeta = ({
                 <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
               </div>
               <div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <h4 className="text-base font-bold text-slate-800 tracking-tight dark:text-slate-100">
-                    KICPAA FAQ
+                    ATQ AI Beta
                   </h4>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 text-[9px] font-semibold text-white shadow-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Gemini AI
+                  </span>
                 </div>
-                
+                <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                  {language === "km"
+                    ? "ជំនួយការឆ្លាតវៃដំណើរការដោយ Google Gemini"
+                    : "Powered by Google Gemini API"}
+                </p>
               </div>
             </div>
 
@@ -1383,6 +1425,14 @@ const AIBeta = ({
                   }`}
                 >
                   {msg.sender === "user" ? msg.text : renderFormattedText(msg.text)}
+
+                  {/* Gemini AI Powered Badge */}
+                  {msg.isGemini && (
+                    <div className="mt-2 flex items-center gap-1.5 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 text-[10px] font-semibold text-sky-600 dark:text-sky-400">
+                      <span>✨</span>
+                      <span>Gemini AI</span>
+                    </div>
+                  )}
 
                   {/* Direct Telegram Action button for Agent Contact */}
                   {msg.isAgentContact && (
@@ -1521,8 +1571,8 @@ const AIBeta = ({
                 <FaPaperPlane className="text-xs" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-1 flex items-center justify-center text-[10px] text-slate-400 dark:text-slate-500">
-              <span>Powered by KICPAA ATQ Education System</span>
+            <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+              <span>Powered by KICPAA ATQ • Google Gemini AI Beta</span>
             </div>
           </form>
         </div>
