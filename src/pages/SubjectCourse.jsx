@@ -2,7 +2,6 @@ import React from "react";
 import Header from "../components/navbar/Header";
 import SubjectCoursesBanner from "../components/HeroSection/SubjectCoursesBanner";
 import SubjectCourseCatalog from "../components/contents/SubjectCourseCatalog";
-import AIChatbot from "../components/chatbot/AIChatbot";
 import { useLanguage } from "../context/LanguageContext";
 
 const SubjectCourse = () => {
@@ -29,7 +28,6 @@ const SubjectCourse = () => {
         </h3>
         <SubjectCourseCatalog />
       </main>
-      <AIChatbot />
     </div>
   );
 };

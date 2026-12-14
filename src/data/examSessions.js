@@ -1128,7 +1128,7 @@ export const examSessionsByYear = {
       ],
       "9-Dec-27",
     ),
-  },
+  }
 };
 export const examSessions = MONTHS.flatMap((month) =>
   examSessionsByMonth[month].map((session) => ({ ...session, month })),

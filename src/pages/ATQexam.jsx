@@ -1,7 +1,6 @@
 import React from 'react';
 import Header from '../components/navbar/Header';
 import ExamBanner from '../components/HeroSection/ExamBanner';
-import AIChatbot from '../components/chatbot/AIChatbot';
 import ExamSdech from '../components/contents/ExamSdech';
 
 const ATQexam = () => {
@@ -14,7 +13,6 @@ const ATQexam = () => {
           <ExamSdech />
         </div>
       </main>
-      <AIChatbot />
     </div>
   );
 };

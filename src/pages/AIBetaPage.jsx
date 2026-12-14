@@ -1,6 +1,5 @@
 import React from 'react';
 import Header from '../components/navbar/Header';
-import AIBeta from '../components/chatbot/AIBeta';
 import { FaRobot, FaWandMagicSparkles, FaKey, FaShieldHalved } from 'react-icons/fa6';
 
 const AIBetaPage = () => {
@@ -67,8 +66,6 @@ const AIBetaPage = () => {
         </div>
       </main>
 
-      {/* Floating Gemini AIBeta Chat Window */}
-      <AIBeta isOpen={true} />
     </div>
   );
 };

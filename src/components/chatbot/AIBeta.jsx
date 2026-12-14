@@ -1251,7 +1251,7 @@ const AIBeta = ({
         try {
           const geminiResult = await askGemini({
             userQuery: query,
-            conversationHistory: updatedHistory,
+            conversationHistory: messages,
             language: activeLang,
           });
 
@@ -1369,16 +1369,9 @@ const AIBeta = ({
                   <h4 className="text-base font-bold text-slate-800 tracking-tight dark:text-slate-100">
                     ATQ AI Beta
                   </h4>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 px-2 py-0.5 text-[9px] font-semibold text-white shadow-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Gemini AI
-                  </span>
+                 
                 </div>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                  {language === "km"
-                    ? "ជំនួយការឆ្លាតវៃដំណើរការដោយ Google Gemini"
-                    : "Powered by Google Gemini API"}
-                </p>
+              
               </div>
             </div>
 
@@ -1571,9 +1564,7 @@ const AIBeta = ({
                 <FaPaperPlane className="text-xs" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-1 flex items-center justify-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500">
-              <span>Powered by KICPAA ATQ • Google Gemini AI Beta</span>
-            </div>
+           
           </form>
         </div>
       )}

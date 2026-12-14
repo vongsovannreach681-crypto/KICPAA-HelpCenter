@@ -4,6 +4,7 @@ import AOS from "aos";
 import "aos/dist/aos.css";
 import Footer from "../footer/Footer";
 import SeoMetadata from "./SeoMetadata";
+import AIBeta from "../chatbot/AIBeta";
 
 export default function RootLayout() {
   const location = useLocation();
@@ -43,6 +44,7 @@ export default function RootLayout() {
       <SeoMetadata />
       <Outlet />
       <Footer />
+      <AIBeta />
     </>
   );
 }
