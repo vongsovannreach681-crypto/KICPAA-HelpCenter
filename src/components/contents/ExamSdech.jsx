@@ -2,18 +2,13 @@ import React, { useState } from "react";
 import {
   MONTHS,
   MONTH_ABBREVIATIONS,
-  examSessionsByMonth,
+  examSessionsByYear,
 } from "../../data/examSessions";
 import { useLanguage } from "../../context/LanguageContext";
 
-// Flatten the month-based data so the schedule can be filtered by one month.
-const examSessions = MONTHS.flatMap((month) =>
-  examSessionsByMonth[month].map((session) => ({ ...session, month })),
-);
-
-const availableMonths = MONTHS.filter(
-  (month) => examSessionsByMonth[month].length > 0,
-);
+const availableYears = Object.keys(examSessionsByYear);
+const getAvailableMonths = (year) =>
+  MONTHS.filter((month) => examSessionsByYear[year][month]?.length > 0);
 
 const HIGHLIGHT_CLASS =
   "bg-amber-200 text-[#0c1a6e] dark:bg-amber-400 dark:text-slate-900";
@@ -34,7 +29,9 @@ const getToday = () => {
 };
 
 // Prefer the current calendar month, even if its next exam date is later.
-const getDefaultExamMonth = () => {
+const getDefaultExamMonth = (year) => {
+  const examSessionsByMonth = examSessionsByYear[year];
+  const availableMonths = getAvailableMonths(year);
   const today = getToday();
   const currentMonth = MONTHS[today.getMonth()];
   if (availableMonths.includes(currentMonth)) {
@@ -70,12 +67,18 @@ const getGroupRowSpan = (sessions, index, property) => {
 };
 
 const ExamSdech = () => {
-  const [selectedMonth, setSelectedMonth] = useState(getDefaultExamMonth);
+  const [selectedYear, setSelectedYear] = useState("2026");
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    getDefaultExamMonth("2026"),
+  );
   const { t } = useLanguage();
   const today = getToday();
-  const selectedSessions = examSessions.filter(
-    (session) => session.month === selectedMonth,
-  );
+  const availableMonths = getAvailableMonths(selectedYear);
+  const selectedSessions =
+    examSessionsByYear[selectedYear][selectedMonth]?.map((session) => ({
+      ...session,
+      month: selectedMonth,
+    })) ?? [];
 
   const displaySelectedMonth = t(`months.${selectedMonth}`, selectedMonth);
 
@@ -87,7 +90,7 @@ const ExamSdech = () => {
       <div className="mx-auto max-w-6xl">
         <div data-aos="fade-up">
           <h2 className="text-2xl font-bold text-[#0c1a6e] dark:text-blue-200 sm:text-3xl">
-            {t("exam.examInMonth", "ATQ exam in")} {displaySelectedMonth}
+            {t("exam.examInMonth", "ATQ exam in")} {displaySelectedMonth} {selectedYear}
           </h2>
 
           <p
@@ -102,9 +105,36 @@ const ExamSdech = () => {
           </p>
         </div>
 
+        <div
+          className="mt-6 flex flex-wrap justify-center gap-2"
+          role="group"
+          aria-label="Exam schedule years"
+        >
+          {availableYears.map((year) => (
+            <button
+              key={year}
+              type="button"
+              onClick={() => {
+                setSelectedYear(year);
+                if (!getAvailableMonths(year).includes(selectedMonth)) {
+                  setSelectedMonth(getAvailableMonths(year)[0]);
+                }
+              }}
+              aria-pressed={selectedYear === year}
+              className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors ${
+                selectedYear === year
+                  ? "bg-[#0c1a6e] text-white dark:bg-sky-500"
+                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              }`}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+
         {/* Remount the table on month changes to replay its entrance animation. */}
         <div
-          key={selectedMonth}
+          key={`${selectedYear}-${selectedMonth}`}
           data-aos="zoom-in"
           data-aos-delay="150"
           className="exam-table-enter mt-8 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
@@ -251,6 +281,7 @@ const ExamSdech = () => {
         {/* Month buttons update the schedule shown above. */}
         <div
           className="mt-4 flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap sm:justify-center sm:overflow-x-visible"
+          role="group"
           aria-label="Exam schedule months"
         >
           {availableMonths.map((month) => (
