@@ -1097,7 +1097,7 @@ const AIBeta = ({
   isOpen: controlledIsOpen,
   setIsOpen: controlledSetIsOpen,
 }) => {
-  const [internalIsOpen, setInternalIsOpen] = useState(true);
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
   const isOpen =
     controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
   const setIsOpen = controlledSetIsOpen || setInternalIsOpen;
@@ -1367,7 +1367,7 @@ const AIBeta = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="text-base font-bold text-slate-800 tracking-tight dark:text-slate-100">
-                    ATQ AI Beta
+                    KICPAA FAQ
                   </h4>
                  
                 </div>
@@ -1422,8 +1422,8 @@ const AIBeta = ({
                   {/* Gemini AI Powered Badge */}
                   {msg.isGemini && (
                     <div className="mt-2 flex items-center gap-1.5 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                      <span>✨</span>
-                      <span>Gemini AI</span>
+                      
+                      
                     </div>
                   )}
 
